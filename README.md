@@ -1,0 +1,34 @@
+# Floppy art
+
+Cartridge label scans and game logos for [Floppy](https://github.com/Mikasway/floppy), the cart-shelf
+frontend for 3:2 handhelds: Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo,
+Mega Drive, Master System, Game Gear and Neo Geo.
+
+## Layout
+
+- `<PLATFORM>.json`, one per system: a dump's CRC32 (Neo Geo: the set name, in lower case, such as
+  `mslug`) mapped to its art:
+  `{"support-texture": "files/ab/<sha1>.webp", "wheel": "files/cd/<sha1>.webp", "region": "us"}`.
+  `support-texture` is the label scan, `wheel` the game's logo; either may be missing.
+- `files/`: the pictures, WebP (quality 90, original size), named by the SHA-1 of the scan they
+  were made from.
+- `tools/`: the scripts that built this set (filter, download, conversion).
+
+## Sources and licence
+
+The pictures come from [ScreenScraper](https://www.screenscraper.fr/) and its communities
+(ScreenScraper, The Cover Project and others they credit), published under
+**Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International**
+([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)). They were gathered from
+the label set that slot. for Android's harvester builds from ScreenScraper, then re-encoded as
+WebP: that change is the only one, and this set is shared under the same licence (see `LICENSE`).
+
+Game CRC32s and names: [libretro-database](https://github.com/libretro/libretro-database)
+(CC BY-SA 4.0).
+
+Not included, because their authors gave them to other projects personally or under no stated
+licence: ROM hack labels, the labels of slot. original's own art set, and community-contributed
+manual labels.
+
+Non-commercial use only. Game titles, logos and label artwork remain the property of their
+respective owners; this set is offered for personal use with games you own.
