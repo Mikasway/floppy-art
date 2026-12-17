@@ -32,8 +32,8 @@ WebP: that change is the only one, and this set is shared under the same licence
 
 The NDS, PS1 and PSP labels come from ScreenScraper too (fetched with Skyscraper, same licence),
 then cropped locally to the label area (`tools/crop_labels.py`) and re-encoded as WebP. They cover
-only the games of one personal library (NDS 49, PS1 99, PSP 79), ROM hacks left out. Two PS1
-labels whose ScreenScraper picture shows another game are left out too, until they are scraped
+only the games of one personal library (NDS 49, PS1 100, PSP 79), ROM hacks left out. One PS1
+label whose ScreenScraper picture shows another game is left out too, until it is scraped
 again (`EXCLUDED` in `tools/import_local.py`).
 
 Game CRC32s and names: [libretro-database](https://github.com/libretro/libretro-database)
