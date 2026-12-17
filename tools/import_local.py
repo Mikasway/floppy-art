@@ -36,8 +36,7 @@ REGIONS = {'usa': 'us', 'europe': 'eu', 'eu': 'eu', 'japan': 'jp', 'world': 'wor
 REGION_CODES = {'au', 'cn', 'de', 'eu', 'fr', 'it', 'jp', 'kr', 'sp', 'uk', 'us', 'wor'}
 # Labels whose ScreenScraper picture shows another game: left out until they are scraped again.
 # Their pictures stay in files/, as other games of the set use them.
-EXCLUDED = {'PS1': {'Gex 3D - Enter the Gecko (Europe)',
-                    'Metal Gear Solid - Special Missions (Europe) (En,Fr,De,Es,It)'}}
+EXCLUDED = {'PS1': {'Metal Gear Solid - Special Missions (Europe) (En,Fr,De,Es,It)'}}
 MAX_LABELS = 5000
 TEXTURE = re.compile(r'files/([0-9a-f]{2})/([0-9a-f]{40})\.webp')
 CRC = re.compile(r'[0-9A-F]{8}')
