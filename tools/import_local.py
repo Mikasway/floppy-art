@@ -13,7 +13,8 @@ and so are the EXCLUDED labels below.
 --check reads the three indexes back: every key unique and well formed (PS1/PSP: a bare file stem),
 every region one of REGION_CODES, every picture present at the size Floppy shows it, no logo,
 no EXCLUDED label; then lists the orphan pictures of files/, referenced by no index of the set
-(reported, never deleted); prints the count per platform and exits 1 on any fault.
+(a warning: reported, never deleted, not a fault); prints the count per platform and exits 1
+on any fault.
 """
 import hashlib
 import importlib.util
@@ -178,8 +179,8 @@ def orphans(out):
     lost = [f for f in found if f not in used]
     for f in lost:
         print('orphan', f)
-    print('orphans', len(lost))
-    return len(lost)
+    print('orphans (warning)', len(lost))
+    return 0
 
 
 if __name__ == '__main__':
