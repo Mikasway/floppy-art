@@ -2,7 +2,8 @@
 
 Cartridge label scans and game logos for [Floppy](https://github.com/Mikasway/floppy), the cart-shelf
 frontend for 3:2 handhelds: Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo,
-Mega Drive, Master System, Game Gear and Neo Geo.
+Mega Drive, Master System, Game Gear and Neo Geo; and, for a small set of games only, Nintendo DS,
+PlayStation and PSP.
 
 ## Layout
 
@@ -10,9 +11,15 @@ Mega Drive, Master System, Game Gear and Neo Geo.
   `mslug`) mapped to its art:
   `{"support-texture": "files/ab/<sha1>.webp", "wheel": "files/cd/<sha1>.webp", "region": "us"}`.
   `support-texture` is the label scan, `wheel` the game's logo; either may be missing.
+- `NDS.json`, `PS1.json`, `PSP.json`: the same form, label only (no `wheel`). NDS is keyed by the
+  ROM's CRC32 (whole file), PS1 and PSP by the game's file name without extension, as is (a `.m3u`
+  gives its own name). The pictures are already cropped and sized the way Floppy shows them (NDS
+  1024×1104 cartridge sticker, PS1 1024×1024 disc, PSP 1280×661 whole disc cut out and centred),
+  and named by the SHA-1 of the cropped PNG.
 - `files/`: the pictures, WebP (quality 90, original size), named by the SHA-1 of the scan they
   were made from.
-- `tools/`: the scripts that built this set (filter, download, conversion).
+- `tools/`: the scripts that built this set (filter, download, conversion; `crop_labels.py` and
+  `import_local.py` for NDS, PS1 and PSP).
 
 ## Sources and licence
 
@@ -22,6 +29,12 @@ The pictures come from [ScreenScraper](https://www.screenscraper.fr/) and its co
 ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)). They were gathered from
 the label set that slot. for Android's harvester builds from ScreenScraper, then re-encoded as
 WebP: that change is the only one, and this set is shared under the same licence (see `LICENSE`).
+
+The NDS, PS1 and PSP labels come from ScreenScraper too (fetched with Skyscraper, same licence),
+then cropped locally to the label area (`tools/crop_labels.py`) and re-encoded as WebP. They cover
+only the games of one personal library (NDS 49, PS1 99, PSP 79), ROM hacks left out. Two PS1
+labels whose ScreenScraper picture shows another game are left out too, until they are scraped
+again (`EXCLUDED` in `tools/import_local.py`).
 
 Game CRC32s and names: [libretro-database](https://github.com/libretro/libretro-database)
 (CC BY-SA 4.0).
