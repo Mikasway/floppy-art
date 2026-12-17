@@ -41,7 +41,7 @@ EXCLUDED = {'PS1': {'Gex 3D - Enter the Gecko (Europe)',
 MAX_LABELS = 5000
 TEXTURE = re.compile(r'files/([0-9a-f]{2})/([0-9a-f]{40})\.webp')
 CRC = re.compile(r'[0-9A-F]{8}')
-HACK = re.compile(r'\[h(?:[0-9A-Z][^\]]*)?\]|(?<![\w.])(?i:hack)(?!\w)')
+HACK = re.compile(r'\[h(?:[0-9A-Z][^\]]*)?\]|(?<![\w.])(?i:hack(?:ed)?)(?!\w)')
 DISC_EXT = ('.m3u', '.chd', '.cue', '.iso', '.pbp', '.cso')
 
 
@@ -88,7 +88,7 @@ def run(labels, out, crc_list):
             if len(pngs) > MAX_LABELS:
                 sys.exit(f'{p}: {len(pngs)} labels, more than {MAX_LABELS}')
             path = out / f'{p}.json'
-            index = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+            index = json.loads(path.read_text(encoding='utf-8-sig')) if path.exists() else {}
             for png in pngs:
                 stem = png.stem
                 if HACK.search(stem):

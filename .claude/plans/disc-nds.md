@@ -14,7 +14,8 @@ Branche : claude/disc-nds-20681 (base c1fdafa7 = origin/main).
   - --check : clés PS1/PSP (non vides, sans extension disque, sans / ni \), region ∈ nomenclature des index, entrée non-objet = erreur sans traceback, webp orphelins de files/ (tous systèmes).
   - Liste CRC lue en utf-8-sig.
   - Historique de la branche reconstruit : aucune donnée d'infrastructure dans les commits.
-  - En attente utilisateur : 2 traductions FR de NDS.json ; 2863 webp orphelins préexistants sur main (systèmes historiques), --check exit 1 tant qu'ils restent.
+  - Décisions utilisateur 2026-12-17 : 2 traductions FR de NDS.json gardées ; 2863 webp orphelins préexistants sur main (systèmes historiques) = avertissement de --check (exit 0), nettoyage dans un lot séparé.
+  - Review round 2 : PASS (reviewer + sécurité) ; mineurs corrigés (« Hacked » exclu, index relus en utf-8-sig).
 - [ ] 7. Push + PR par l'orchestrateur
 
 ## Brief
