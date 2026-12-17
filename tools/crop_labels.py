@@ -12,6 +12,7 @@ target/art-check/labels-preview2), copied as is; only this docstring was added.
 # Recadrage zone etiquette par plateforme, puis mise au format Floppy (taille Label::full).
 import sys, os, re, html, statistics
 from PIL import Image, ImageDraw
+Image.MAX_IMAGE_PIXELS = 4_000_000  # bound, never disabled (textures are ~600x600)
 SIZE = {'GBA': (1280, 661), 'SNES': (1280, 661), 'PSP': (1280, 661), 'MD': (1024, 1024), 'PS1': (1024, 1024), 'NDS': (1024, 1104)}
 BOX = {('GBA', (600, 355)): (85, 72, 522, 322),
        ('SNES', (600, 420)): (45, 22, 555, 200), ('SNES', (600, 390)): (125, 10, 475, 165),
@@ -38,12 +39,13 @@ for fp, i in re.findall(r'filepath="([^"]+)"[^>]*id="([0-9a-f]+)"', q):
     if plat == 'PSP':  # disque seul : masque circulaire
         m = Image.new('L', im.size, 0); ImageDraw.Draw(m).ellipse((0, 0) + im.size, fill=255)
         im.putalpha(Image.composite(im.getchannel('A'), m, m))
-    im = flat(im); cw, ch = im.size
-    edge = [im.getpixel((x, y)) for x in range(cw) for y in (0, ch - 1)] + [im.getpixel((x, y)) for y in range(ch) for x in (0, cw - 1)]
-    pad = (0, 0, 0) if plat in ('PSP', 'PS1', 'SNES') else tuple(int(statistics.median(p[c] for p in edge)) for c in range(3))
+    if plat != 'PSP': im = flat(im)  # PSP keeps its alpha: the corners around the disc stay transparent
+    cw, ch = im.size
+    edge = [im.getpixel((x, y)) for x in range(cw) for y in (0, ch - 1)] + [im.getpixel((x, y)) for y in range(ch) for x in (0, cw - 1)] if plat != 'PSP' else []
+    pad = (0, 0, 0, 0) if plat == 'PSP' else (0, 0, 0) if plat in ('PS1', 'SNES') else tuple(int(statistics.median(p[c] for p in edge)) for c in range(3))
     s = min(W / cw, H / ch); nw, nh = round(cw * s), round(ch * s)
-    canvas = Image.new('RGB', (W, H), pad)
-    canvas.paste(im.resize((nw, nh), Image.LANCZOS), ((W - nw) // 2, (H - nh) // 2))
+    canvas = Image.new('RGBA' if plat == 'PSP' else 'RGB', (W, H), pad)
+    canvas.paste(im.resize((nw, nh), Image.LANCZOS), ((W - nw) // 2, (H - nh) // 2))  # RGBA paste without mask copies alpha as is
     os.makedirs(os.path.join(out, plat), exist_ok=True)
     canvas.save(os.path.join(out, plat, stem + '.png')); ok += 1
 print(plat, ok)
