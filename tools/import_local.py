@@ -1,19 +1,22 @@
-"""Import locally cropped NDS, PS1 and PSP labels into this set, or check their indexes.
+"""Import locally cropped NDS, PS1, PSP and DC labels into this set, or check their indexes.
 
 usage: python -I import_local.py LABELS_DIR OUT_DIR NDS_CRC_LIST
        python -I import_local.py --check OUT_DIR
-  LABELS_DIR    holds NDS/, PS1/ and PSP/, each <rom stem>.png, already cropped (crop_labels.py)
-  OUT_DIR       this repository: writes files/xx/<sha1>.webp and merges NDS.json, PS1.json, PSP.json
+  LABELS_DIR    holds NDS/, PS1/, PSP/ and DC/ (any may be missing), each <rom stem>.png,
+                already cropped (crop_labels.py)
+  OUT_DIR       this repository: writes files/xx/<sha1>.webp and merges NDS.json, PS1.json, PSP.json,
+                DC.json
   NDS_CRC_LIST  one "<rom file name>\t<crc32 hex>" line per NDS ROM; the key of an NDS label is
                 the CRC32 of the ROM whose stem it bears (whole file), 8 upper-case hex digits
-PS1 and PSP labels are keyed by the stem itself, unchanged. Pictures are re-encoded by convert.py's
+                (an empty file when there is no NDS label)
+PS1, PSP and DC labels are keyed by the stem itself, unchanged. Pictures are re-encoded by convert.py's
 encode (WebP quality 90, size kept), named by the SHA-1 of the PNG they come from.
 ROM hacks are left out (a "(Hack)" or "[h…]" tag, or "hack" as a word of its own; ".hack//…" stays),
 and so are the EXCLUDED labels below.
---check reads the three indexes back: every key unique and well formed (PS1/PSP: a bare file stem),
+--check reads the four indexes back: every key unique and well formed (PS1/PSP/DC: a bare file stem),
 every region one of REGION_CODES, every picture present at the size Floppy shows it, no logo,
-no EXCLUDED label; then lists the orphan pictures of files/, referenced by no index of the set
-(a warning: reported, never deleted, not a fault); prints the count per platform and exits 1
+no EXCLUDED label, transparent corners around a DC disc; then lists the orphan pictures
+of files/, referenced by no index of the set (a warning: reported, never deleted, not a fault); prints the count per platform and exits 1
 on any fault.
 """
 import hashlib
@@ -28,8 +31,8 @@ from pathlib import Path
 
 from PIL import Image
 
-PLATFORMS = ('NDS', 'PS1', 'PSP')
-SIZE = {'NDS': (1024, 1104), 'PS1': (1024, 1024), 'PSP': (1280, 661)}
+PLATFORMS = ('NDS', 'PS1', 'PSP', 'DC')
+SIZE = {'NDS': (1024, 1104), 'PS1': (1024, 1024), 'PSP': (1280, 661), 'DC': (1024, 1024)}
 REGIONS = {'usa': 'us', 'europe': 'eu', 'eu': 'eu', 'japan': 'jp', 'world': 'wor', 'france': 'fr',
            'fr': 'fr', 'germany': 'de', 'spain': 'sp', 'italy': 'it', 'australia': 'au'}
 # The region codes the indexes of the set use.
@@ -41,7 +44,7 @@ MAX_LABELS = 5000
 TEXTURE = re.compile(r'files/([0-9a-f]{2})/([0-9a-f]{40})\.webp')
 CRC = re.compile(r'[0-9A-F]{8}')
 HACK = re.compile(r'\[h(?:[0-9A-Z][^\]]*)?\]|(?<![\w.])(?i:hack(?:ed)?)(?!\w)')
-DISC_EXT = ('.m3u', '.chd', '.cue', '.iso', '.pbp', '.cso')
+DISC_EXT = ('.m3u', '.chd', '.cue', '.iso', '.pbp', '.cso', '.cdi', '.gdi')
 
 
 def encoder():
@@ -155,6 +158,9 @@ def check(out):
                 with Image.open(out / m[0]) as im:
                     if im.size != SIZE[p]:
                         bad.append(f'size {im.size}, expected {SIZE[p]}')
+                    elif p == 'DC' and any(im.convert('RGBA').getpixel((x, y))[3]
+                                           for x in (0, 1023) for y in (0, 1023)):
+                        bad.append('corners are not transparent')
             for b in bad:
                 print(p, key, b)
             faults += len(bad)
