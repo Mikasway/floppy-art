@@ -3,18 +3,20 @@
 usage: python -I import_local.py LABELS_DIR OUT_DIR NDS_CRC_LIST
        python -I import_local.py --check OUT_DIR
   LABELS_DIR    holds NDS/, PS1/, PSP/ and DC/ (any may be missing), each <rom stem>.png,
-                already cropped (crop_labels.py)
+                already cropped (crop_labels.py); and Boxes/PS1/, Boxes/DC/ (any may be missing),
+                each <game stem>.front.png, the front of the game's box
   OUT_DIR       this repository: writes files/xx/<sha1>.webp and merges NDS.json, PS1.json, PSP.json,
                 DC.json
   NDS_CRC_LIST  one "<rom file name>\t<crc32 hex>" line per NDS ROM; the key of an NDS label is
                 the CRC32 of the ROM whose stem it bears (whole file), 8 upper-case hex digits
                 (an empty file when there is no NDS label)
-PS1, PSP and DC labels are keyed by the stem itself, unchanged. Pictures are re-encoded by convert.py's
+PS1, PSP and DC labels and boxes are keyed by the stem itself, unchanged; a box is the "box" of
+its game's entry, which may have no label. A label already there keeps its game's box. Pictures are re-encoded by convert.py's
 encode (WebP quality 90, size kept), named by the SHA-1 of the PNG they come from.
 ROM hacks are left out (a "(Hack)" or "[h…]" tag, or "hack" as a word of its own; ".hack//…" stays),
 and so are the EXCLUDED labels below.
 --check reads the four indexes back: every key unique and well formed (PS1/PSP/DC: a bare file stem),
-every region one of REGION_CODES, every picture present at the size Floppy shows it, no logo,
+every region one of REGION_CODES, every label present at a size Floppy shows, every box present and not too big, no logo,
 no EXCLUDED label, transparent corners around a DC disc; then lists the orphan pictures
 of files/, referenced by no index of the set (a warning: reported, never deleted, not a fault); prints the count per platform and exits 1
 on any fault.
@@ -32,14 +34,18 @@ from pathlib import Path
 from PIL import Image
 
 PLATFORMS = ('NDS', 'PS1', 'PSP', 'DC')
-SIZE = {'NDS': (1024, 1104), 'PS1': (1024, 1024), 'PSP': (1280, 661), 'DC': (1024, 1024)}
+SIZES = {'NDS': {(1024, 1104)}, 'PS1': {(1024, 1024), (512, 512)}, 'PSP': {(1280, 661)},
+         'DC': {(1024, 1024), (512, 512)}}
+BOXES = ('PS1', 'DC')
+# Floppy refuses a wider or taller picture.
+MAX_SIDE = 2048
 REGIONS = {'usa': 'us', 'europe': 'eu', 'eu': 'eu', 'japan': 'jp', 'world': 'wor', 'france': 'fr',
            'fr': 'fr', 'germany': 'de', 'spain': 'sp', 'italy': 'it', 'australia': 'au'}
 # The region codes the indexes of the set use.
 REGION_CODES = {'au', 'cn', 'de', 'eu', 'fr', 'it', 'jp', 'kr', 'sp', 'uk', 'us', 'wor'}
-# Labels whose ScreenScraper picture shows another game: left out until they are scraped again.
-# Their pictures stay in files/, as other games of the set use them.
-EXCLUDED = {'PS1': {'Metal Gear Solid - Special Missions (Europe) (En,Fr,De,Es,It)'}}
+# Labels whose picture shows another game: left out until a right one is found. Their pictures
+# stay in files/, as other games of the set use them. None today.
+EXCLUDED = {}
 MAX_LABELS = 5000
 TEXTURE = re.compile(r'files/([0-9a-f]{2})/([0-9a-f]{40})\.webp')
 CRC = re.compile(r'[0-9A-F]{8}')
@@ -81,6 +87,15 @@ def write_index(path, index):
     path.write_text(json.dumps(index, sort_keys=True, separators=(',', ':')), encoding='utf-8')
 
 
+def picture(png, tmp, out, encode):
+    """Its path in the set, once encoded there."""
+    named = Path(tmp) / f'{hashlib.sha1(png.read_bytes()).hexdigest()}.png'
+    shutil.copyfile(png, named)
+    path = encode((named, out))
+    named.unlink()
+    return path
+
+
 def run(labels, out, crc_list):
     labels, out = Path(labels), Path(out)
     encode, crcs = encoder(), nds_crcs(crc_list)
@@ -102,11 +117,14 @@ def run(labels, out, crc_list):
                 key = crcs.get(stem) if p == 'NDS' else stem
                 if key is None:
                     sys.exit(f'NDS: no CRC for {stem!r}')
-                sha = hashlib.sha1(png.read_bytes()).hexdigest()
-                named = Path(tmp) / f'{sha}.png'
-                shutil.copyfile(png, named)
-                index[key] = {'region': region(stem), 'support-texture': encode((named, out))}
-                named.unlink()
+                index.setdefault(key, {}).update({'region': region(stem),
+                                                  'support-texture': picture(png, tmp, out, encode)})
+            for png in sorted((labels / 'Boxes' / p).glob('*.front.png')) if p in BOXES else ():
+                stem = png.name.removesuffix('.front.png')
+                if HACK.search(stem):
+                    print(p, 'ROM hack left out:', stem, flush=True)
+                    continue
+                index.setdefault(stem, {'region': region(stem)})['box'] = picture(png, tmp, out, encode)
             write_index(path, index)
             print(p, len(index), 'labels', flush=True)
 
@@ -116,6 +134,23 @@ def no_duplicates(pairs):
     if dup:
         raise ValueError(f'duplicate keys: {sorted(dup)}')
     return dict(pairs)
+
+
+def picture_faults(out, p, kind, path):
+    m = TEXTURE.fullmatch(str(path))
+    if not m or m[1] != m[2][:2]:
+        return [f'bad {kind} path']
+    if not (out / m[0]).is_file():
+        return [f'missing {m[0]}']
+    with Image.open(out / m[0]) as im:
+        if kind == 'box':
+            return [f'box size {im.size}'] if max(im.size) > MAX_SIDE else []
+        if im.size not in SIZES[p]:
+            return [f'size {im.size}, expected one of {sorted(SIZES[p])}']
+        end = im.width - 1
+        if p == 'DC' and any(im.convert('RGBA').getpixel((x, y))[3] for x in (0, end) for y in (0, end)):
+            return ['corners are not transparent']
+    return []
 
 
 def check(out):
@@ -137,7 +172,6 @@ def check(out):
                 print(p, key, 'entry is not an object')
                 faults += 1
                 continue
-            m = TEXTURE.fullmatch(str(e.get('support-texture')))
             bad = []
             if p == 'NDS' and not CRC.fullmatch(key):
                 bad.append('key is not an upper-case CRC32')
@@ -146,21 +180,13 @@ def check(out):
                 bad.append('key is not a bare file stem')
             if key in EXCLUDED.get(p, ()):
                 bad.append('excluded label')
-            if set(e) != {'region', 'support-texture'}:
+            kinds = set(e) - {'region'}
+            if not kinds or not kinds <= ({'support-texture', 'box'} if p in BOXES else {'support-texture'}):
                 bad.append(f'fields {sorted(e)}')
-            elif not isinstance(e['region'], str) or e['region'] not in REGION_CODES:
-                bad.append(f'region {e["region"]!r}')
-            if not m or m[1] != m[2][:2]:
-                bad.append('bad picture path')
-            elif not (out / m[0]).is_file():
-                bad.append(f'missing {m[0]}')
-            else:
-                with Image.open(out / m[0]) as im:
-                    if im.size != SIZE[p]:
-                        bad.append(f'size {im.size}, expected {SIZE[p]}')
-                    elif p == 'DC' and any(im.convert('RGBA').getpixel((x, y))[3]
-                                           for x in (0, 1023) for y in (0, 1023)):
-                        bad.append('corners are not transparent')
+            if not isinstance(e.get('region'), str) or e['region'] not in REGION_CODES:
+                bad.append(f'region {e.get("region")!r}')
+            for kind in sorted(kinds & {'support-texture', 'box'}):
+                bad += picture_faults(out, p, kind, e[kind])
             for b in bad:
                 print(p, key, b)
             faults += len(bad)
