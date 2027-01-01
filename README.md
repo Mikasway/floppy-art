@@ -21,7 +21,29 @@ PlayStation, PSP and Dreamcast. PlayStation and Dreamcast games also have the fr
 - `files/`: the pictures, WebP (quality 90, original size), named by the SHA-1 of the scan they
   were made from.
 - `tools/`: the scripts that built this set (filter, download, conversion; `crop_labels.py` and
-  `import_local.py` for NDS, PS1, PSP and DC; `dc_games.txt`, the Dreamcast games to fetch first).
+  `import_local.py` for NDS, PS1, PSP and DC; `dc_games.txt`, the Dreamcast games to fetch first),
+  and `check_art.py`, which checks it.
+- `sources.json`: where each picture comes from.
+
+## Adding a picture
+
+- An official picture first: a scan of the real label, disc or box. A remade one is accepted only
+  when no good scan exists, and it is marked `remade` in `sources.json`.
+- Never enlarged, not blurred, not cut, no empty band; a disc is centred, with transparent corners.
+- At most 2048 pixels a side and 2 MB: Floppy refuses more. The usual sizes and shapes of each
+  system are at the top of `tools/check_art.py`.
+- The first 8 digits of its file name go in `sources.json`, in the group that has its source, its
+  licence and its kind: `official`, `remade`, or `unknown` when nothing proves it. Today every
+  picture is `unknown`: nobody has sorted the scans from the remade ones yet.
+
+Then run the check (Python and Pillow), on the whole set or on some systems only:
+
+```sh
+python tools/check_art.py .
+python tools/check_art.py . PS1 DC
+```
+
+`REFUSE` lines are certain faults (exit code 1); `LOOK` lines are suspicions, to look at by eye.
 
 ## Sources and licence
 
