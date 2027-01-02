@@ -73,7 +73,8 @@ The pictures come from [ScreenScraper](https://www.screenscraper.fr/) and its co
 **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International**
 ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)). They were gathered from
 the label set that slot. for Android's harvester builds from ScreenScraper, then re-encoded as
-WebP: that change is the only one, and this set is shared under the same licence (see `LICENSE`).
+WebP: that change is the only one, save for 37 NES labels cut out of their scan and one logo made
+smaller, and this set is shared under the same licence (see `LICENSE`).
 
 The NDS, PS1 and PSP labels come from ScreenScraper too (fetched with Skyscraper, same licence),
 then cropped locally to the label area (`tools/crop_labels.py`) and re-encoded as WebP. They cover
