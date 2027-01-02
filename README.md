@@ -18,6 +18,8 @@ PlayStation, PSP and Dreamcast. PlayStation and Dreamcast games also have the fr
   Floppy shows them (NDS 1024×1104 cartridge sticker, PS1 1024×1024 disc, PSP 1280×661 whole disc
   cut out and centred, DC 1024×1024 whole disc cut out and centred, transparent corners; the newer
   PS1 and DC discs are 512×512), and named by the SHA-1 of the cropped PNG.
+- `fronts/PS1.json`, `fronts/DC.json`: for each game, which picture of libretro-thumbnails is the front
+  of its box. No picture is kept there: see *Box cards*.
 - `files/`: the pictures, WebP (quality 90, original size), named by the SHA-1 of the scan they
   were made from.
 - `tools/`: the scripts that built this set (filter, download, conversion; `crop_labels.py` and
@@ -44,6 +46,25 @@ python tools/check_art.py . PS1 DC
 ```
 
 `REFUSE` lines are certain faults (exit code 1); `LOOK` lines are suspicions, to look at by eye.
+
+## Box cards
+
+A card names a picture instead of copying it: Floppy downloads it from
+[libretro-thumbnails](https://github.com/libretro-thumbnails), at the `commit` written at the top of
+the file, and refuses it when its SHA-256 or its size is not the one of the card.
+
+- `ok`: looked at by eye; a real front, upright, the right game, no sticker or watermark. `region` is
+  the region of the box: the game's own first, then France, Europe, America. `crop` is x, y, width and
+  height in the picture; `fit` is the size to keep, 512 at most, never enlarged.
+- `refused`: there is one, but not good enough; `why` is `flyer`, `fake`, `sticker`, `damaged` or `small`.
+- `absent`: libretro has none.
+
+```sh
+python tools/fronts.py PS1 DC --cache some/folder   # finds and measures the new games, as `todo`
+python tools/fronts.py --check                      # refuses a `todo`, and any wrong card
+```
+
+Look at each `todo` picture in that folder before writing `ok`.
 
 ## Sources and licence
 
